@@ -7,6 +7,7 @@ import { notifyUserSafely } from '../lib/notifications.js';
 import { buildDailyBookingSeries, summarizeFinance } from '../lib/adminMetrics.js';
 import { createManagedAccount, resetManagedCustomerPassword } from '../lib/adminAccounts.js';
 import { canRestoreVisitCredit } from '../lib/subscriptionPlanRules.js';
+import { createSignedDownloadUrl, removeObject } from '../lib/supabaseStorage.js';
 
 const router = Router();
 router.use((req, res, next) => {
@@ -266,11 +267,48 @@ router.get('/plants', async(req, res, next) => {
             ]
         } : {};
         const [plants, total] = await prisma.$transaction([
-            prisma.plant.findMany({ where, include: { customer: { include: { user: { select: { id: true, fullName: true, email: true } } } }, photos: true }, orderBy: { updatedAt: 'desc' }, skip: (q.page - 1) * q.limit, take: q.limit }),
+            prisma.plant.findMany({ where, include: { customer: { include: { user: { select: { id: true, fullName: true, email: true } } } }, photos: { orderBy: { createdAt: 'desc' } } }, orderBy: { updatedAt: 'desc' }, skip: (q.page - 1) * q.limit, take: q.limit }),
             prisma.plant.count({ where })
         ]);
-        res.json({ plants, pagination: { page: q.page, limit: q.limit, total, pages: Math.ceil(total / q.limit) } });
+        const keys = [...new Set(plants.flatMap(plant => plant.photos.map(photo => photo.objectKey)))];
+        const assets = keys.length ? await prisma.mediaAsset.findMany({ where: { kind: 'PLANT_PHOTO', status: 'UPLOADED', objectKey: { in: keys } }, select: { id: true, objectKey: true } }) : [];
+        const byKey = new Map(assets.map(asset => [asset.objectKey, asset]));
+        const hydrated = await Promise.all(plants.map(async plant => ({ ...plant, photos: await Promise.all(plant.photos.map(async photo => {
+            const asset = byKey.get(photo.objectKey);
+            let url = null;
+            if (asset) { try { url = (await createSignedDownloadUrl(asset.objectKey, 300)).url; } catch { /* keep an empty preview if Storage is temporarily unavailable */ } }
+            return { ...photo, mediaAssetId: asset?.id || null, url };
+        })) })));
+        res.json({ plants: hydrated, pagination: { page: q.page, limit: q.limit, total, pages: Math.ceil(total / q.limit) } });
     } catch (error) { next(error); }
+});
+
+router.post('/plants/:id/photos', async (req, res, next) => {
+  try {
+    const input = z.object({ objectKey: z.string().trim().min(1).max(500), altText: z.string().trim().max(500).optional() }).strict().parse(req.body);
+    const plant = await prisma.plant.findUnique({ where: { id: req.params.id }, select: { id: true } });
+    if (!plant) return res.status(404).json({ error: 'PLANT_NOT_FOUND', message: 'Plant not found.' });
+    const asset = await prisma.mediaAsset.findFirst({ where: { ownerUserId: req.auth.id, objectKey: input.objectKey, kind: 'PLANT_PHOTO', targetType: 'PLANT', targetId: plant.id, status: 'UPLOADED' } });
+    if (!asset) return res.status(409).json({ error: 'PLANT_MEDIA_NOT_READY', message: 'Upload and complete this plant photo in T-CARE Storage before linking it.' });
+    const photo = await prisma.plantPhoto.create({ data: { plantId: plant.id, objectKey: asset.objectKey, altText: input.altText || null } });
+    await prisma.auditLog.create({ data: { actorUserId: req.auth.id, action: 'CREATE', entityType: 'PlantPhoto', entityId: photo.id, metadata: { plantId: plant.id, mediaAssetId: asset.id } } });
+    const signed = await createSignedDownloadUrl(asset.objectKey, 300);
+    return res.status(201).json({ photo: { ...photo, mediaAssetId: asset.id, url: signed.url } });
+  } catch (error) { next(error); }
+});
+
+router.delete('/plants/:id/photos/:photoId', async (req, res, next) => {
+  try {
+    const plant = await prisma.plant.findUnique({ where: { id: req.params.id }, select: { id: true } });
+    if (!plant) return res.status(404).json({ error: 'PLANT_NOT_FOUND', message: 'Plant not found.' });
+    const photo = await prisma.plantPhoto.findFirst({ where: { id: req.params.photoId, plantId: plant.id } });
+    if (!photo) return res.status(404).json({ error: 'PLANT_PHOTO_NOT_FOUND', message: 'Plant photo not found.' });
+    const asset = await prisma.mediaAsset.findFirst({ where: { ownerUserId: req.auth.id, objectKey: photo.objectKey, kind: 'PLANT_PHOTO' } });
+    if (asset && asset.status !== 'DELETED') { await removeObject(asset.objectKey); await prisma.mediaAsset.update({ where: { id: asset.id }, data: { status: 'DELETED' } }); }
+    await prisma.plantPhoto.delete({ where: { id: photo.id } });
+    await prisma.auditLog.create({ data: { actorUserId: req.auth.id, action: 'DELETE', entityType: 'PlantPhoto', entityId: photo.id, metadata: { plantId: plant.id, mediaAssetId: asset?.id || null } } });
+    return res.status(204).send();
+  } catch (error) { next(error); }
 });
 
 // ---------- Shared plant knowledge library ----------

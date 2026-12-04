@@ -1852,6 +1852,112 @@ export function AdminPlantKnowledgePage({ Shell }) {
   </Shell>;
 }
 
+export function AdminPlantsPage({ Shell }) {
+  const { data, loading, error, load } = useLoad('/admin/plants?limit=100', null, 30000);
+  const plants = data?.plants || [];
+  const [selectedPlantId, setSelectedPlantId] = React.useState(null);
+  const [uploading, setUploading] = React.useState(false);
+  const [message, setMessage] = React.useState('');
+  const selectedPlant = plants.find(plant => plant.id === selectedPlantId) || null;
+
+  const addPhoto = async (e, plantId) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setMessage('');
+    try {
+      const asset = await uploadToStorage(file, { kind: 'PLANT_PHOTO', targetType: 'PLANT', targetId: plantId });
+      await request(`/admin/plants/${plantId}/photos`, { method: 'POST', body: json({ objectKey: asset.objectKey, altText: file.name }) });
+      setMessage('Photo uploaded and linked to this plant.');
+      await load();
+    } catch (e2) {
+      setMessage(errorText(e2));
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const removePhoto = async (plantId, photo) => {
+    if (uploading || !window.confirm('Delete this plant photo?')) return;
+    setUploading(true);
+    try {
+      await request(`/admin/plants/${plantId}/photos/${photo.id}`, { method: 'DELETE' });
+      setMessage('Plant photo deleted.');
+      await load();
+    } catch (e) {
+      setMessage(errorText(e));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return <Shell title="Plant management" sub="View all customer plants and manage plant photos.">
+    <Notice error={error || (message && /failed|error|invalid|cannot|not found|denied|required/i.test(message) ? message : '')} success={message && !/failed|error|invalid|cannot|not found|denied|required/i.test(message) ? message : ''} />
+    <State loading={loading} error={error} empty={!plants.length && !loading && !error} onRetry={load} />
+    {plants.length > 0 && (
+      <RecordTable headers={['Plant', 'Customer', 'Health', 'Photos', 'Next care', 'Last updated', 'Actions']}>
+        {plants.map(plant => (
+          <tr key={plant.id}>
+            <td>
+              <b>{plant.name}</b>
+              <small>{plant.type || 'Plant'}</small>
+            </td>
+            <td>
+              {plant.customer?.user?.fullName || 'Customer'}
+              <small>{plant.customer?.user?.email || ''}</small>
+            </td>
+            <td><Pill>{statusLabel(plant.healthStatus)}</Pill></td>
+            <td>{plant.photos?.length || 0}</td>
+            <td>{dateOnly(plant.nextCareAt)}</td>
+            <td>{dateTime(plant.updatedAt)}</td>
+            <td>
+              <div className="p5-actions">
+                <Button variant="ghost" onClick={() => setSelectedPlantId(selectedPlantId === plant.id ? null : plant.id)}>
+                  {selectedPlantId === plant.id ? 'Close' : 'Manage photos'}
+                </Button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </RecordTable>
+    )}
+    {selectedPlant && (
+      <Panel title={`Photos for ${selectedPlant.name}`} sub={`${selectedPlant.photos?.length || 0} photo(s)`} action={<Button variant="ghost" onClick={() => setSelectedPlantId(null)}>Close</Button>}>
+        <div className="p5-actions">
+          <label className="p5-button primary">
+            {uploading ? 'Uploading…' : 'Upload photo'}
+            <input
+              hidden
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/heic"
+              onChange={(e) => addPhoto(e, selectedPlant.id)}
+              disabled={uploading}
+            />
+          </label>
+        </div>
+        {selectedPlant.photos?.length ? (
+          <div className="p5-photo-grid">
+            {selectedPlant.photos.map(photo => (
+              <div key={photo.id}>
+                <img src={photo.url || ''} alt={photo.altText || selectedPlant.name} onError={e => { e.currentTarget.style.display = 'none'; }} />
+                <small>{photo.altText || 'Plant photo'} · {dateOnly(photo.createdAt)}</small>
+                {photo.mediaAssetId && (
+                  <Button variant="danger" disabled={uploading} onClick={() => removePhoto(selectedPlant.id, photo)}>
+                    Delete photo
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Empty title="No plant photos" text="Upload a JPG, PNG or WebP image up to 10 MB." />
+        )}
+      </Panel>
+    )}
+  </Shell>;
+}
+
 
 
 function StoreSettingsAdminPanel() {
