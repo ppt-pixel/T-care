@@ -63,7 +63,7 @@ async function serializeReport(report, userId) {
   const photos = await Promise.all((report.photos || []).map(async photo => {
     const asset = await prisma.mediaAsset.findFirst({ where: { ownerUserId: userId, objectKey: photo.objectKey, kind: 'SERVICE_REPORT_PHOTO', targetType: 'SERVICE_REPORT', targetId: report.id, status: 'UPLOADED' }, select: { id: true } });
     let url = null;
-    if (asset) { try { url = (await createSignedDownloadUrl(photo.objectKey, 300)).url; } catch { /* a report remains readable if Storage signing is temporarily unavailable */ } }
+    if (asset) { try { url = (await createSignedDownloadUrl(photo.objectKey, 86400)).url; } catch { /* a report remains readable if Storage signing is temporarily unavailable */ } }
     return { ...photo, mediaAssetId: asset?.id || null, url };
   }));
   return { ...report, photos };

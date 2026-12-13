@@ -33,7 +33,7 @@ See [`docs/T-CARE-AUTHENTICATION-IMPLEMENTATION.md`](docs/T-CARE-AUTHENTICATION-
 
 The official customer-care email is `support@t-care.in` and is maintained in `src/landing/content.js`; it is shown on both the Contact page and global footer without requiring a deployment variable.
 
-Set these optional Vite build-time variables for additional public contact channels. For the existing Hostinger website, enter them in the environment used to build the frontend (or set them in PowerShell before `npm run build`):
+Set these optional Vite build-time variables for additional public contact channels. For the existing Hostinger website, enter them in the environment used to build the frontend (or set them in Windows Command Prompt (CMD) before `npm run build`):
 
 - `VITE_WHATSAPP_NUMBER`: T-CARE's actual WhatsApp Business number in international digits only (for example, country code plus number; do not include `+`, spaces or punctuation). Leave blank until the verified business number is supplied.
 - `VITE_PUBLIC_PHONE_NUMBER`: verified public phone number.
@@ -75,3 +75,12 @@ The frontend and backend target Node.js `22.22.0` (the supported Node 22 line). 
 ## Customer Booking and Subscription Implementation
 
 See [`docs/T-CARE-BOOKING-STORE-IMPLEMENTATION-PROGRESS-2026-11-23.md`](docs/T-CARE-BOOKING-STORE-IMPLEMENTATION-PROGRESS-2026-11-23.md) for Phase 0–6 progress and [`docs/T-CARE-PHASE-3-CUSTOMER-BOOKING-UPIAUTOPAY-2026-11-23.md`](docs/T-CARE-PHASE-3-CUSTOMER-BOOKING-UPIAUTOPAY-2026-11-23.md) for the booking entitlement model, UPI AutoPay lifecycle, webhook requirements, migration list and release checks.
+
+
+## Production analytics and public contact configuration
+
+The frontend entry document includes the Google Tag Manager container `GTM-5D9HVB87`. Configure GA4 and any conversion tags inside that GTM container; a separate GA4 Measurement ID is not required in the frontend when GA4 is deployed through GTM.
+
+The public footer and WhatsApp contact defaults are configured for `+91 93272 02771` and `https://www.instagram.com/t_care.in?evlk=MWIxd3J2bDFtdW5mNA==`. Explicit `VITE_PUBLIC_PHONE_NUMBER`, `VITE_WHATSAPP_NUMBER`, and `VITE_INSTAGRAM_URL` build variables can override these defaults.
+
+Admin authentication remains in Secure, HttpOnly cookies managed by the backend refresh-session flow. Admin UI preferences (theme and workspace sidebar state) are stored locally; authentication tokens must not be copied into `localStorage`.

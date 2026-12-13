@@ -7,6 +7,7 @@ import {Included,Steps,ServiceBanner,Plans,Story,Reviews,Transformations} from '
 import {usePublicList} from './publicData.js';
 import * as C from './content.js';
 import './pages.css';
+import { normalizeCategory, categoryOptions } from './categoryLabels.js';
 
 /* ---------- shared bits ---------- */
 export function PageHero({eyebrow,title,sub,crumb,children}){
@@ -54,9 +55,9 @@ const DETAILS={}; // Only Admin-published descriptions and prices are presented 
 const SERVICE_TO={'Plant Store':'/store','Green Makeover':'/makeover','AI Care':'/garden/shop'};
 
 export function ServicesPage({services=[],loading=false,error='',onRetry}){
-  const cats=['All',...Array.from(new Set(services.map(s=>s.cat)))];
+  const cats=categoryOptions(services.map(s=>s.cat));
   const [cat,setCat]=React.useState('All');
-  const list=services.filter(s=>cat==='All'||s.cat===cat);
+  const list=services.filter(s=>cat==='All'||normalizeCategory(s.cat)===cat);
   return <>
     <PageHero eyebrow="Our services" title={<>Care for every <em>green corner</em></>} sub="Explore plant-care services and their prices.">
       <LBtn to="/garden/book" variant="gold">Book a visit <ArrowRight size={15}/></LBtn><LBtn to="/plans" variant="outline">Compare plans</LBtn>
@@ -68,7 +69,7 @@ export function ServicesPage({services=[],loading=false,error='',onRetry}){
       {!!services.length&&<>
       <div className="chips" role="tablist" aria-label="Service categories">{cats.map(c=><button key={c} role="tab" aria-selected={cat===c} className={cat===c?'on':''} onClick={()=>setCat(c)}>{c}</button>)}</div>
       <div className="svc-grid">{list.map((s,i)=><Reveal key={s.id||s.name} delay={(i%4)*.05} className="svc-card">
-        <div className="svc-top"><span className="ic" style={{'--h':s.hue}}><s.icon size={24} strokeWidth={1.5}/></span><em>{s.cat}</em></div>
+        <div className="svc-top"><span className="ic" style={{'--h':s.hue}}><s.icon size={24} strokeWidth={1.5}/></span><em>{normalizeCategory(s.cat)}</em></div>
         <h3>{s.name}</h3><p>{s.desc}</p>
         
         <div className="svc-foot"><div><b>{s.price === 0 ? 'Free' : s.price != null ? `from ${money(s.price)}` : 'Price on request'}</b><small>{s.time}</small></div><LBtn to={SERVICE_TO[s.name]||'/garden/book'} variant="dark">{SERVICE_TO[s.name]?'Explore':'Book'} <ArrowRight size={14}/></LBtn></div>
@@ -143,10 +144,10 @@ const STORE_PERKS=[
 ];
 export function StorePage({cart,authUser,authReady=true,onRequireCustomer}){
   const {items:products,loading,error,retry}=usePublicList('/products?limit=100','products');
-  const cats=['All',...Array.from(new Set(products.map(p=>p.category).filter(Boolean)))];
+  const cats=categoryOptions(products.map(p=>p.category));
   const [cat,setCat]=React.useState('All');
   const [selected,setSelected]=React.useState(null);
-  const list=products.filter(p=>cat==='All'||p.category===cat);
+  const list=products.filter(p=>cat==='All'||normalizeCategory(p.category)===cat);
   const requireCustomer=returnTo=>typeof onRequireCustomer==='function'&&onRequireCustomer(returnTo);
   const addProduct=product=>{if(!requireCustomer('/store'))return false;cart.add({...product,kind:product.kind||'snake',pot:product.potColor||'#e8e1d2'});return true;};
   React.useEffect(()=>{if(cat!=='All'&&!cats.includes(cat))setCat('All')},[cat,cats.join('|')]);
@@ -162,7 +163,7 @@ export function StorePage({cart,authUser,authReady=true,onRequireCustomer}){
         <div className="store-grid">{list.map((p,i)=>{
           const discount=p.compareAtPrice>p.price?Math.round((p.compareAtPrice-p.price)/p.compareAtPrice*100):0;
           return <Reveal key={p.id} delay={(i%4)*.05} className="pcard">{discount>0&&<span className="off">{discount}% OFF</span>}<ProductArt product={p}/>
-            <div className="pbody"><small>{p.category} · {p.stockQuantity>0?`${p.stockQuantity} in stock`:'Out of stock'}</small><h4>{p.name}</h4>{p.description&&<p className="product-desc">{p.description}</p>}
+            <div className="pbody"><small>{normalizeCategory(p.category)} · {p.stockQuantity>0?`${p.stockQuantity} in stock`:'Out of stock'}</small><h4>{p.name}</h4>{p.description&&<p className="product-desc">{p.description}</p>}
               <div className="pfoot"><div><b>{money(p.price)}</b>{p.compareAtPrice>p.price&&<s>{money(p.compareAtPrice)}</s>}</div><button className="add" type="button" disabled={p.stockQuantity<=0||(authUser?.role==='CUSTOMER'&&!cart.customerReady)} onClick={()=>addProduct(p)}>{p.stockQuantity>0?(!authReady?'Checking…':authUser?.role==='CUSTOMER'?(cart.customerReady?'Add to Cart':'Preparing cart…'):'Sign in to add'):'Out of stock'}</button></div>
               <button className="store-detail-link" type="button" onClick={()=>setSelected(p)}>View product details</button>
             </div></Reveal>;
@@ -174,7 +175,7 @@ export function StorePage({cart,authUser,authReady=true,onRequireCustomer}){
     <section className="lsec perks"><Head center eyebrow="Shop with clarity">Product details, <em>clear pricing</em></Head>
       <div className="commit-grid four">{STORE_PERKS.map(([I,t,d],i)=><Reveal key={t} delay={i*.06} className="commit-card"><span className="ic"><I size={22}/></span><h3>{t}</h3><p>{d}</p></Reveal>)}</div></section>
     <section className="lsec guide"><Reveal className="guide-card"><div><span className="eyebrow">Need help with plant care?</span><h2>Find care that <em>suits your space</em></h2><p>Explore care services and book a visit for your plants.</p></div><div className="cta-btns"><LBtn to="/services" variant="gold">Explore care services <ArrowRight size={15}/></LBtn><LBtn to="/garden/book" variant="outline">Book a care visit</LBtn></div></Reveal></section>
-    {selected&&<div className="store-detail-overlay" role="presentation" onClick={()=>setSelected(null)}><section className="store-detail-modal" role="dialog" aria-modal="true" aria-label={`${selected.name} product details`} onClick={event=>event.stopPropagation()}><button className="store-detail-close" type="button" onClick={()=>setSelected(null)} aria-label="Close product details">×</button><ProductArt product={selected}/><div className="store-detail-content"><small>{selected.category}</small><h2>{selected.name}</h2><strong>{money(selected.price)}</strong>{selected.description&&<p>{selected.description}</p>}{selected.careInstructions&&<div><b>Care instructions</b><p>{selected.careInstructions}</p></div>}{selected.lightRequirements&&<div><b>Light</b><p>{selected.lightRequirements}</p></div>}{selected.wateringFrequency&&<div><b>Watering</b><p>{selected.wateringFrequency}</p></div>}{selected.safetyNote&&<div><b>Safety</b><p>{selected.safetyNote}</p></div>}<small>{selected.stockQuantity>0?`${selected.stockQuantity} available`:'Currently out of stock'}</small><button className="add" type="button" disabled={selected.stockQuantity<=0||(authUser?.role==='CUSTOMER'&&!cart.customerReady)} onClick={()=>{if(addProduct(selected))setSelected(null);}}>{selected.stockQuantity>0?(!authReady?'Checking…':authUser?.role==='CUSTOMER'?(cart.customerReady?'Add to cart':'Preparing cart…'):'Sign in to add'):'Out of stock'}</button></div></section></div>}
+    {selected&&<div className="store-detail-overlay" role="presentation" onClick={()=>setSelected(null)}><section className="store-detail-modal" role="dialog" aria-modal="true" aria-label={`${selected.name} product details`} onClick={event=>event.stopPropagation()}><button className="store-detail-close" type="button" onClick={()=>setSelected(null)} aria-label="Close product details">×</button><ProductArt product={selected}/><div className="store-detail-content"><small>{normalizeCategory(selected.category)}</small><h2>{selected.name}</h2><strong>{money(selected.price)}</strong>{selected.description&&<p>{selected.description}</p>}{selected.careInstructions&&<div><b>Care instructions</b><p>{selected.careInstructions}</p></div>}{selected.lightRequirements&&<div><b>Light</b><p>{selected.lightRequirements}</p></div>}{selected.wateringFrequency&&<div><b>Watering</b><p>{selected.wateringFrequency}</p></div>}{selected.safetyNote&&<div><b>Safety</b><p>{selected.safetyNote}</p></div>}<small>{selected.stockQuantity>0?`${selected.stockQuantity} available`:'Currently out of stock'}</small><button className="add" type="button" disabled={selected.stockQuantity<=0||(authUser?.role==='CUSTOMER'&&!cart.customerReady)} onClick={()=>{if(addProduct(selected))setSelected(null);}}>{selected.stockQuantity>0?(!authReady?'Checking…':authUser?.role==='CUSTOMER'?(cart.customerReady?'Add to cart':'Preparing cart…'):'Sign in to add'):'Out of stock'}</button></div></section></div>}
   </>;
 }
 

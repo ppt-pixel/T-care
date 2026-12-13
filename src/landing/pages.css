@@ -11,8 +11,8 @@
 @media(max-width:700px){.phero-in{align-items:center;text-align:center}.phero-actions{justify-content:center}.crumb{justify-content:center}.phero-leaf.a{opacity:.08}}
 
 /* chips */
-.chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px}
-.chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 18px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer;transition:.25s}
+.chips{display:flex;gap:10px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:4px 2px 12px;margin-bottom:26px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.chips button{flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 18px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer;transition:.25s}
 .chips button:hover{border-color:var(--g)}.chips button.on{background:var(--g);border-color:var(--g);color:#fff}
 [data-theme=dark] .chips button.on{color:#10200f}
 

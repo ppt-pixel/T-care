@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, MotionConfig, useMotionValue, animate } from 'framer-motion';
@@ -7,17 +7,71 @@ import {useCart,CartDrawer,LandingNav,Hero,WhyChoose,Included,Steps,Market,Revie
 import { Leaf, ArrowUpRight, Check, Bell, Search, Sun, Moon, Scissors, MapPin, Star, X, CircleAlert,
   LayoutGrid, CalendarDays, Flower2, Sprout, WalletCards, CreditCard, UserRound, Stethoscope, Users, Package, BarChart3, FileText,
   ClipboardList, Bot, ShoppingBag, Wand2, CornerDownLeft, Menu, ChevronLeft, ChevronRight, Eye, EyeOff } from 'lucide-react';
-import {ServicesPage,AboutPage,PlansPage,StorePage,MakeoverPage,ContactPage,TermsPage,PrivacyPage} from './landing/Pages.jsx';
+
 import {usePublicList} from './landing/publicData.js';
-import {StoreCheckoutPage,StoreOrderPage,StoreOrdersWorkspacePage} from './store/StoreCheckout.jsx';
+
 import './styles.css';
-import * as Phase5 from './phase5.jsx';
+
 import { setNotificationUser, useNotificationFeed, refreshNotificationFeed } from './notificationStore.js';
 import { restoreAuthSession, logoutAuthSession } from './apiRequest.js';
 import { workspaceForRole, usesWorkspaceSidebar } from './authNavigation.js';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? '' : 'http://localhost:4000')).replace(/\/+$/, '');
 const API_V1 = `${API_BASE_URL}/api/v1`;
+
+// Route-level code splitting keeps the public shell small and defers workspace modules.
+const lazyWorkspacePage = name => lazy(() => import('./phase5.jsx').then(module => ({ default: module[name] })));
+const lazyPublicPage = name => lazy(() => import('./landing/Pages.jsx').then(module => ({ default: module[name] })));
+const lazyStorePage = name => lazy(() => import('./store/StoreCheckout.jsx').then(module => ({ default: module[name] })));
+const AccountSecurityPage = lazyWorkspacePage('AccountSecurityPage');
+const AdminAccountManagementPage = lazyWorkspacePage('AdminAccountManagementPage');
+const AdminAnalyticsPage = lazyWorkspacePage('AdminAnalyticsPage');
+const AdminBookingsPage = lazyWorkspacePage('AdminBookingsPage');
+const AdminCmsPage = lazyWorkspacePage('AdminCmsPage');
+const AdminDashboardPage = lazyWorkspacePage('AdminDashboardPage');
+const AdminFinancePage = lazyWorkspacePage('AdminFinancePage');
+const AdminGardenersKycPage = lazyWorkspacePage('AdminGardenersKycPage');
+const AdminNotificationsPage = lazyWorkspacePage('AdminNotificationsPage');
+const AdminPlantKnowledgePage = lazyWorkspacePage('AdminPlantKnowledgePage');
+const AdminPlantsPage = lazyWorkspacePage('AdminPlantsPage');
+const AdminProductsPage = lazyWorkspacePage('AdminProductsPage');
+const AdminReviewsIssuesPage = lazyWorkspacePage('AdminReviewsIssuesPage');
+const AdminServicesPage = lazyWorkspacePage('AdminServicesPage');
+const AdminSubscriptionsPage = lazyWorkspacePage('AdminSubscriptionsPage');
+const AdminUserDetailPage = lazyWorkspacePage('AdminUserDetailPage');
+const AdminUsersPage = lazyWorkspacePage('AdminUsersPage');
+const CustomerAddressesPage = lazyWorkspacePage('CustomerAddressesPage');
+const CustomerBookingCreatePage = lazyWorkspacePage('CustomerBookingCreatePage');
+const CustomerBookingDetailPage = lazyWorkspacePage('CustomerBookingDetailPage');
+const CustomerBookingsPage = lazyWorkspacePage('CustomerBookingsPage');
+const CustomerDashboardPage = lazyWorkspacePage('CustomerDashboardPage');
+const CustomerPaymentReturnPage = lazyWorkspacePage('CustomerPaymentReturnPage');
+const CustomerPaymentsPage = lazyWorkspacePage('CustomerPaymentsPage');
+const CustomerPlantDetailPage = lazyWorkspacePage('CustomerPlantDetailPage');
+const CustomerPlantsPage = lazyWorkspacePage('CustomerPlantsPage');
+const CustomerProfilePage = lazyWorkspacePage('CustomerProfilePage');
+const CustomerServicesPage = lazyWorkspacePage('CustomerServicesPage');
+const CustomerSubscriptionsPage = lazyWorkspacePage('CustomerSubscriptionsPage');
+const GardenerAvailabilityPage = lazyWorkspacePage('GardenerAvailabilityPage');
+const GardenerDashboardPage = lazyWorkspacePage('GardenerDashboardPage');
+const GardenerJobDetailPage = lazyWorkspacePage('GardenerJobDetailPage');
+const GardenerJobsPage = lazyWorkspacePage('GardenerJobsPage');
+const GardenerKycDocumentsPage = lazyWorkspacePage('GardenerKycDocumentsPage');
+const GardenerPayoutsPage = lazyWorkspacePage('GardenerPayoutsPage');
+const GardenerReportPage = lazyWorkspacePage('GardenerReportPage');
+const GardenerReportsPage = lazyWorkspacePage('GardenerReportsPage');
+const NotificationsPage = lazyWorkspacePage('NotificationsPage');
+const ServicesPage = lazyPublicPage('ServicesPage');
+const AboutPage = lazyPublicPage('AboutPage');
+const PlansPage = lazyPublicPage('PlansPage');
+const StorePage = lazyPublicPage('StorePage');
+const MakeoverPage = lazyPublicPage('MakeoverPage');
+const ContactPage = lazyPublicPage('ContactPage');
+const TermsPage = lazyPublicPage('TermsPage');
+const PrivacyPage = lazyPublicPage('PrivacyPage');
+const StoreCheckoutPage = lazyStorePage('StoreCheckoutPage');
+const StoreOrderPage = lazyStorePage('StoreOrderPage');
+const StoreOrdersWorkspacePage = lazyStorePage('StoreOrdersWorkspacePage');
 
 async function authApi(path, body) {
   const response = await fetch(`${API_V1}/auth/${path}`, {
@@ -790,11 +844,11 @@ function Auth(){
 
 /* ---------- routes ---------- */
 function NF(){const {theme}=useApp();return <div className="nf"><GardenBackground theme={theme}/><img className="nf-brand-mark" src="/brand/t-care-mark.png" alt="T-CARE" width="72" height="88"/><h1>Page not found</h1><p>That page isn’t available. Return to the T-CARE home page.</p><Btn to="/">Back home</Btn></div>}
-const routes=[['/',Home],['/services',ServicesRoute],['/about',AboutRoute],['/plans',PlansRoute],['/store/checkout',StoreCheckoutRoute],['/store/orders/:id',StoreOrderRoute],['/store',StoreRoute],['/makeover',MakeoverRoute],['/contact',ContactRoute],['/terms',TermsRoute],['/privacy',PrivacyRoute],['/login',Auth],['/register',()=> <Auth/>],['/garden',()=> <Phase5.CustomerDashboardPage Shell={Shell}/>],['/garden/visits',()=> <Phase5.CustomerBookingsPage Shell={Shell}/>],['/garden/shop',()=> <Phase5.CustomerServicesPage Shell={Shell}/>],['/garden/book',()=> <Phase5.CustomerBookingCreatePage Shell={Shell}/>],['/garden/payments/return/:id',()=> <Phase5.CustomerPaymentReturnPage Shell={Shell}/>],['/garden/booking-confirmed/:id',()=> <Phase5.CustomerBookingDetailPage Shell={Shell}/>],['/garden/visits/:id',()=> <Phase5.CustomerBookingDetailPage Shell={Shell}/>],['/garden/tracking/:id',()=> <Phase5.CustomerBookingDetailPage Shell={Shell}/>],['/garden/plants',()=> <Phase5.CustomerPlantsPage Shell={Shell}/>],['/garden/addresses',()=> <Phase5.CustomerAddressesPage Shell={Shell}/>],['/garden/plants/:id',()=> <Phase5.CustomerPlantDetailPage Shell={Shell}/>],
-['/garden/plan',()=> <Phase5.CustomerSubscriptionsPage Shell={Shell}/>],['/garden/billing',()=> <Phase5.CustomerPaymentsPage Shell={Shell}/>],['/garden/store-orders',()=> <StoreOrdersWorkspacePage Shell={Shell}/>],['/garden/inbox',()=> <Phase5.NotificationsPage Shell={Shell}/>],['/garden/me',()=> <Phase5.CustomerProfilePage Shell={Shell}/>],['/garden/security',()=> <Phase5.AccountSecurityPage Shell={Shell}/>],
-['/crew',()=> <Phase5.GardenerDashboardPage Shell={Shell}/>],['/crew/jobs',()=> <Phase5.GardenerJobsPage Shell={Shell}/>],['/crew/jobs/:id',()=> <Phase5.GardenerJobDetailPage Shell={Shell}/>],['/crew/jobs/:id/report',()=> <Phase5.GardenerReportPage Shell={Shell}/>],['/crew/reports',()=> <Phase5.GardenerReportsPage Shell={Shell}/>],['/crew/pay',()=> <Phase5.GardenerPayoutsPage Shell={Shell}/>],['/crew/inbox',()=> <Phase5.NotificationsPage Shell={Shell}/>],['/crew/hours',()=> <Phase5.GardenerAvailabilityPage Shell={Shell}/>],['/crew/kyc',()=> <Phase5.GardenerKycDocumentsPage Shell={Shell}/>],['/crew/me',GardenerProfile],['/crew/security',()=> <Phase5.AccountSecurityPage Shell={Shell}/>],
-['/hq',()=> <Phase5.AdminDashboardPage Shell={Shell}/>],['/hq/security',()=> <Phase5.AccountSecurityPage Shell={Shell}/>],['/hq/notifications',()=> <Phase5.AdminNotificationsPage Shell={Shell}/>],['/hq/people',()=> <Phase5.AdminUsersPage Shell={Shell} role="CUSTOMER"/>],['/hq/people/:id',()=> <Phase5.AdminUserDetailPage Shell={Shell}/>],['/hq/crew',()=> <Phase5.AdminGardenersKycPage Shell={Shell}/>],['/hq/visits',()=> <Phase5.AdminBookingsPage Shell={Shell}/>],['/hq/catalog',()=> <Phase5.AdminServicesPage Shell={Shell}/>],['/hq/store',()=> <Phase5.AdminProductsPage Shell={Shell}/>],['/hq/plans',()=> <Phase5.AdminSubscriptionsPage Shell={Shell}/>],['/hq/botany',()=> <Phase5.AdminPlantKnowledgePage Shell={Shell}/>],['/hq/plants',()=> <Phase5.AdminPlantsPage Shell={Shell}/>],['/hq/money',()=> <Phase5.AdminFinancePage Shell={Shell}/>],['/hq/insights',()=> <Phase5.AdminAnalyticsPage Shell={Shell}/>],['/hq/cms',()=> <Phase5.AdminCmsPage Shell={Shell}/>],['/hq/reviews',()=> <Phase5.AdminReviewsIssuesPage Shell={Shell} mode="reviews"/>],['/hq/issues',()=> <Phase5.AdminReviewsIssuesPage Shell={Shell} mode="issues"/>],['*',NF]];
-routes.push(['/hq/accounts',()=> <Phase5.AdminAccountManagementPage Shell={Shell}/>]);
+const routes=[['/',Home],['/services',ServicesRoute],['/about',AboutRoute],['/plans',PlansRoute],['/store/checkout',StoreCheckoutRoute],['/store/orders/:id',StoreOrderRoute],['/store',StoreRoute],['/makeover',MakeoverRoute],['/contact',ContactRoute],['/terms',TermsRoute],['/privacy',PrivacyRoute],['/login',Auth],['/register',()=> <Auth/>],['/garden',()=> <CustomerDashboardPage Shell={Shell}/>],['/garden/visits',()=> <CustomerBookingsPage Shell={Shell}/>],['/garden/shop',()=> <CustomerServicesPage Shell={Shell}/>],['/garden/book',()=> <CustomerBookingCreatePage Shell={Shell}/>],['/garden/payments/return/:id',()=> <CustomerPaymentReturnPage Shell={Shell}/>],['/garden/booking-confirmed/:id',()=> <CustomerBookingDetailPage Shell={Shell}/>],['/garden/visits/:id',()=> <CustomerBookingDetailPage Shell={Shell}/>],['/garden/tracking/:id',()=> <CustomerBookingDetailPage Shell={Shell}/>],['/garden/plants',()=> <CustomerPlantsPage Shell={Shell}/>],['/garden/addresses',()=> <CustomerAddressesPage Shell={Shell}/>],['/garden/plants/:id',()=> <CustomerPlantDetailPage Shell={Shell}/>],
+['/garden/plan',()=> <CustomerSubscriptionsPage Shell={Shell}/>],['/garden/billing',()=> <CustomerPaymentsPage Shell={Shell}/>],['/garden/store-orders',()=> <StoreOrdersWorkspacePage Shell={Shell}/>],['/garden/inbox',()=> <NotificationsPage Shell={Shell}/>],['/garden/me',()=> <CustomerProfilePage Shell={Shell}/>],['/garden/security',()=> <AccountSecurityPage Shell={Shell}/>],
+['/crew',()=> <GardenerDashboardPage Shell={Shell}/>],['/crew/jobs',()=> <GardenerJobsPage Shell={Shell}/>],['/crew/jobs/:id',()=> <GardenerJobDetailPage Shell={Shell}/>],['/crew/jobs/:id/report',()=> <GardenerReportPage Shell={Shell}/>],['/crew/reports',()=> <GardenerReportsPage Shell={Shell}/>],['/crew/pay',()=> <GardenerPayoutsPage Shell={Shell}/>],['/crew/inbox',()=> <NotificationsPage Shell={Shell}/>],['/crew/hours',()=> <GardenerAvailabilityPage Shell={Shell}/>],['/crew/kyc',()=> <GardenerKycDocumentsPage Shell={Shell}/>],['/crew/me',GardenerProfile],['/crew/security',()=> <AccountSecurityPage Shell={Shell}/>],
+['/hq',()=> <AdminDashboardPage Shell={Shell}/>],['/hq/security',()=> <AccountSecurityPage Shell={Shell}/>],['/hq/notifications',()=> <AdminNotificationsPage Shell={Shell}/>],['/hq/people',()=> <AdminUsersPage Shell={Shell} role="CUSTOMER"/>],['/hq/people/:id',()=> <AdminUserDetailPage Shell={Shell}/>],['/hq/crew',()=> <AdminGardenersKycPage Shell={Shell}/>],['/hq/visits',()=> <AdminBookingsPage Shell={Shell}/>],['/hq/catalog',()=> <AdminServicesPage Shell={Shell}/>],['/hq/store',()=> <AdminProductsPage Shell={Shell}/>],['/hq/plans',()=> <AdminSubscriptionsPage Shell={Shell}/>],['/hq/botany',()=> <AdminPlantKnowledgePage Shell={Shell}/>],['/hq/plants',()=> <AdminPlantsPage Shell={Shell}/>],['/hq/money',()=> <AdminFinancePage Shell={Shell}/>],['/hq/insights',()=> <AdminAnalyticsPage Shell={Shell}/>],['/hq/cms',()=> <AdminCmsPage Shell={Shell}/>],['/hq/reviews',()=> <AdminReviewsIssuesPage Shell={Shell} mode="reviews"/>],['/hq/issues',()=> <AdminReviewsIssuesPage Shell={Shell} mode="issues"/>],['*',NF]];
+routes.push(['/hq/accounts',()=> <AdminAccountManagementPage Shell={Shell}/>]);
 function ProtectedRole({role,children}){
   const {authUser,authReady}=useApp();
   const nav=useNavigate();
@@ -809,11 +863,11 @@ function ProtectedRole({role,children}){
 }
 function App(){
   const loc=useLocation();
-  return <Bloom><Routes location={loc}>{routes.map(([p,C])=>{
+  return <Bloom><React.Suspense fallback={<LoadingState label="Loading page…"/>}><Routes location={loc}>{routes.map(([p,C])=>{
     const role=p.startsWith('/garden')?'CUSTOMER':p.startsWith('/crew')?'GARDENER':p.startsWith('/hq')?'ADMIN':null;
     const element=role?<ProtectedRole role={role}><C/></ProtectedRole>:<C/>;
     return <Route key={p} path={p} element={element}/>;
-  })}</Routes></Bloom>
+  })}</Routes></React.Suspense></Bloom>
 }
 
 class AppErrorBoundary extends React.Component {

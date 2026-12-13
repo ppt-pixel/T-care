@@ -8,6 +8,7 @@ import * as C from './content.js';
 import { usePublicList } from './publicData.js';
 import { parseCustomerCart } from '../cartStorage.js';
 import './landing.css';
+import { normalizeCategory } from './categoryLabels.js';
 
 /* ---------- small helpers ---------- */
 const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
@@ -317,19 +318,19 @@ function Row({children,label}){
   return <div className="row-wrap"><button className="row-arrow l" onClick={()=>go(-1)} aria-label={`Previous ${label}`}><ChevronLeft size={17}/></button><div className="row-track" ref={ref} tabIndex={0} aria-label={label}>{children}</div><button className="row-arrow r" onClick={()=>go(1)} aria-label={`Next ${label}`}><ChevronRight size={17}/></button></div>;
 }
 export function Market({cart,authUser,authReady=true,onRequireCustomer}){
-  const {items:products,loading,error,retry}=usePublicList('/products?limit=100','products');
+  const {items:products,loading,error,retry}=usePublicList('/products?limit=8','products');
   const requireCustomer=returnTo=>typeof onRequireCustomer==='function'&&onRequireCustomer(returnTo);
   return <section className="lsec market" id="market"><div className="lsec-top"><Head eyebrow="T-Care market" sub="Browse plants and gardening essentials available in the store.">Everything your <em>plants</em> need</Head><LBtn to="/store" variant="outline">Open plant store</LBtn></div>
     {loading&&!products.length?<div className="public-state public-loading" role="status" aria-live="polite" aria-busy="true"><span>Loading products…</span><div className="public-product-skeletons" aria-hidden="true">{Array.from({length:4},(_,i)=><i key={i}/>)}</div></div>:null}
     {error&&!products.length?<div className="public-state" role="alert"><p>Plant catalogue is temporarily unavailable.</p><button className="tl" onClick={retry}>Try again</button></div>:null}
     {!loading&&!error&&!products.length?<div className="public-state"><p>No products are available right now.</p><div className="public-state-actions"><LBtn to="/services" variant="dark">Explore care services <ArrowRight size={14}/></LBtn></div></div>:null}
-    {!!products.length&&<Row label="products">{products.slice(0,8).map(p=><article className="pcard" key={p.id}><ProductArt product={p}/><div className="pbody"><small>{p.category}</small><h4>{p.name}</h4><div className="pfoot"><div><b>{money(p.price)}</b>{p.compareAtPrice>p.price&&<s>{money(p.compareAtPrice)}</s>}</div><button className="add" type="button" disabled={p.stockQuantity<=0||(authUser?.role==='CUSTOMER'&&!cart.customerReady)} onClick={()=>{if(requireCustomer('/store'))cart.add({...p,kind:p.kind||'snake',pot:p.potColor||'#e8e1d2'});}}>{p.stockQuantity>0?(authUser?.role==='CUSTOMER'?(cart.customerReady?'Add to Cart':'Preparing cart…'):(authReady?'Sign in to add':'Checking…')):'Out of stock'}</button></div></div></article>)}</Row>}
+    {!!products.length&&<Row label="products">{products.slice(0,8).map(p=><article className="pcard" key={p.id}><ProductArt product={p}/><div className="pbody"><small>{normalizeCategory(p.category)}</small><h4>{p.name}</h4><div className="pfoot"><div><b>{money(p.price)}</b>{p.compareAtPrice>p.price&&<s>{money(p.compareAtPrice)}</s>}</div><button className="add" type="button" disabled={p.stockQuantity<=0||(authUser?.role==='CUSTOMER'&&!cart.customerReady)} onClick={()=>{if(requireCustomer('/store'))cart.add({...p,kind:p.kind||'snake',pot:p.potColor||'#e8e1d2'});}}>{p.stockQuantity>0?(authUser?.role==='CUSTOMER'?(cart.customerReady?'Add to Cart':'Preparing cart…'):(authReady?'Sign in to add':'Checking…')):'Out of stock'}</button></div></div></article>)}</Row>}
   </section>;
 }
 
 export function ProductArt({product}){
   const [failed,setFailed]=React.useState(false);
-  return <div className="pimg">{product.imageUrl&&!failed?<img src={product.imageUrl} alt={product.name} loading="lazy" onError={()=>setFailed(true)}/>:<ProductSvg kind={product.kind||'snake'} pot={product.potColor||'#e8e1d2'}/>}</div>;
+  return <div className="pimg">{product.imageUrl&&!failed?<img src={product.imageUrl} alt={product.name} loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<ProductSvg kind={product.kind||'snake'} pot={product.potColor||'#e8e1d2'}/>}</div>;
 }
 function ReviewsImpl(){
   const {items:reviews,loading,error,retry}=usePublicList('/reviews-issues/public','reviews');
@@ -354,7 +355,7 @@ function safeSocialUrl(value){
   }catch{return null;}
 }
 const SOCIAL_LINKS=Object.entries({
-  instagram:import.meta.env.VITE_INSTAGRAM_URL,
+  instagram:import.meta.env.VITE_INSTAGRAM_URL || 'https://www.instagram.com/t_care.in?evlk=MWIxd3J2bDFtdW5mNA==',
   youtube:import.meta.env.VITE_YOUTUBE_URL,
   facebook:import.meta.env.VITE_FACEBOOK_URL,
   linkedin:import.meta.env.VITE_LINKEDIN_URL

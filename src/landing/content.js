@@ -1,10 +1,10 @@
 // Public copy and environment-backed contact configuration. Transactional catalogues
 // (services, plans, products, reviews and verified Gardener profiles) come from the API.
 
-export const WHATSAPP_NUMBER=String(import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
+export const WHATSAPP_NUMBER=String(import.meta.env.VITE_WHATSAPP_NUMBER || '919327202771').replace(/\D/g, '');
 // Official customer-care contact supplied by the business owner. Keep public touchpoints consistent.
 export const PUBLIC_CONTACT_EMAIL='support@t-care.in';
-export const PUBLIC_PHONE_NUMBER=String(import.meta.env.VITE_PUBLIC_PHONE_NUMBER || '').trim();
+export const PUBLIC_PHONE_NUMBER=String(import.meta.env.VITE_PUBLIC_PHONE_NUMBER || '+91 93272 02771').trim();
 export const PUBLIC_LOCATION=String(import.meta.env.VITE_PUBLIC_LOCATION || '').trim();
 export const PUBLIC_OFFICE_ADDRESS=String(import.meta.env.VITE_PUBLIC_OFFICE_ADDRESS || '').trim();
 export const TERMS_POLICY_VERSION='2026-11-18-v1';

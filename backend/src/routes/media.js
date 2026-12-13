@@ -139,7 +139,7 @@ router.get('/:id', async (req, res, next) => {
     const isAdmin = req.auth.role === 'ADMIN';
     const hasVerifiedTargetAccess = Boolean(asset.targetType && asset.targetId); // canAccessTarget has already checked ownership/participation above.
     if (!isOwner && !isAdmin && !hasVerifiedTargetAccess) throw fail(403, 'FORBIDDEN', 'You cannot access this media asset.');
-    const signed = await createSignedDownloadUrl(asset.objectKey, 300);
+    const signed = await createSignedDownloadUrl(asset.objectKey, 86400);
     return res.json({ asset, url: signed.url });
   } catch (error) { next(error); }
 });

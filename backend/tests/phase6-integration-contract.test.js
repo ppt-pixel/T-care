@@ -85,21 +85,24 @@ test('payment webhook preserves raw body before JSON parsing and standard routes
   assert.match(app, /express\.raw\(\{\s*type:\s*'application\/json'/);
 });
 
-test('production API routing retains same-origin Netlify proxy and SPA fallback', () => {
-  const redirects = read('public/_redirects');
-  assert.match(redirects, /\/api\/\*\s+https:\/\/t-care-api\.onrender\.com\/api\/:splat\s+200/);
-  assert.match(redirects, /\/\*\s+\/index\.html\s+200/);
+test('production API routing matches the Hostinger frontend and Render API deployment', () => {
+  const htaccess = read('public/.htaccess');
+  assert.match(htaccess, /RewriteRule\s+\^api\(\?:\/\|\$\)\s+-\s+\[L\]/);
+  assert.match(htaccess, /RewriteRule\s+\^\s+index\.html\s+\[L\]/);
   const api = read('src/phase5Api.js');
+  assert.match(api, /import\.meta\.env\.VITE_API_BASE_URL/);
   assert.match(api, /import\.meta\.env\.PROD\s*\?\s*''/);
   const readme = read('README.md');
-  assert.match(readme, /same-origin Netlify API proxy: leave `VITE_API_BASE_URL` unset in Netlify/);
+  assert.match(readme, /Hostinger/);
+  assert.match(readme, /VITE_API_BASE_URL/);
+  assert.match(readme, /Render/);
 });
 
 test('Customer billing route now consumes the authenticated customer payment ledger', () => {
   const main = read('src/main.jsx');
   const phase = read('src/phase5.jsx');
   const payment = read('backend/src/routes/payments.js');
-  assert.match(main, /\/garden\/billing'.*Phase5\.CustomerPaymentsPage/);
+  assert.match(main, /\/garden\/billing'.*CustomerPaymentsPage/);
   assert.match(phase, /useLoad\('\/payments\/customer'/);
   assert.match(payment, /customer\.get\('\/'/);
 });

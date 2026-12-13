@@ -40,7 +40,7 @@ async function withSignedPlantPhotos(plants, userId) {
   const hydrated = await Promise.all(rows.map(async plant => ({ ...plant, photos: await Promise.all((plant.photos || []).map(async photo => {
     const asset = byKey.get(photo.objectKey);
     let url = null;
-    if (asset) { try { url = (await createSignedDownloadUrl(asset.objectKey, 300)).url; } catch { /* keep an empty preview if Storage is temporarily unavailable */ } }
+    if (asset) { try { url = (await createSignedDownloadUrl(asset.objectKey, 86400)).url; } catch { /* keep an empty preview if Storage is temporarily unavailable */ } }
     return { ...photo, mediaAssetId: asset?.id || null, url };
   })) })));
   return Array.isArray(plants) ? hydrated : hydrated[0];
@@ -162,7 +162,7 @@ router.post('/plants/:id/photos', async (req, res, next) => {
     if (!asset) return res.status(409).json({ error: 'PLANT_MEDIA_NOT_READY', message: 'Upload and complete this plant photo in T-CARE Storage before linking it.' });
     const photo = await prisma.plantPhoto.create({ data: { plantId: plant.id, objectKey: asset.objectKey, altText: input.altText || null } });
     await prisma.auditLog.create({ data: { actorUserId: req.auth.id, action: 'CREATE', entityType: 'PlantPhoto', entityId: photo.id, metadata: { plantId: plant.id, mediaAssetId: asset.id } } });
-    const signed = await createSignedDownloadUrl(asset.objectKey, 300);
+    const signed = await createSignedDownloadUrl(asset.objectKey, 86400);
     return res.status(201).json({ photo: { ...photo, mediaAssetId: asset.id, url: signed.url } });
   } catch (error) { next(error); }
 });

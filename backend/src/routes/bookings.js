@@ -46,7 +46,7 @@ async function withSignedReportPhotos(booking) {
   const validKeys = new Set(assets.map(asset => asset.objectKey));
   const photos = await Promise.all(booking.report.photos.map(async photo => {
     if (!validKeys.has(photo.objectKey)) return { ...photo, url: null };
-    try { return { ...photo, url: (await createSignedDownloadUrl(photo.objectKey, 300)).url }; }
+    try { return { ...photo, url: (await createSignedDownloadUrl(photo.objectKey, 86400)).url }; }
     catch { return { ...photo, url: null }; }
   }));
   return { ...booking, report: { ...booking.report, photos } };
